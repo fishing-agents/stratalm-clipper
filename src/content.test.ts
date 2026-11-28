@@ -33,8 +33,8 @@ describe('the content script', () => {
     })
   })
 
-  it('an extraction that fails rejects with its message', async () => {
-    await expect(send({ type: 'extract', kind: 'selection' })).rejects.toThrow('Nothing to clip on this page')
+  it('an extraction that fails answers its message as { error }', async () => {
+    await expect(send({ type: 'extract', kind: 'selection' })).resolves.toEqual({ error: 'Nothing to clip on this page' })
   })
 
   it('copy that fails gives false and leaves the selection as it was', async () => {

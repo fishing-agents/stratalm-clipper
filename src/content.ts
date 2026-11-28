@@ -48,9 +48,17 @@ if (!window.stratalmClipper) {
   window.stratalmClipper = true
   browser.runtime.onMessage.addListener((message: unknown) => {
     const request = message as ContentRequest
-    // A Promise, so that an extraction that throws reaches the background as a rejection with its message.
-    if (request.type === 'probe') return new Promise((resolve) => resolve(probe(document, location.href)))
-    if (request.type === 'extract') return new Promise((resolve) => resolve(extract(document, location.href, request.kind)))
+    // A failure answers { error } instead of rejecting: Chrome's native `browser` (148+) would hand the background
+    // "Uncaught Error: …" rather than the message.
+    const answer = async (work: () => unknown): Promise<unknown> => {
+      try {
+        return work()
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : String(e) }
+      }
+    }
+    if (request.type === 'probe') return answer(() => probe(document, location.href))
+    if (request.type === 'extract') return answer(() => extract(document, location.href, request.kind))
     if (request.type === 'copy') return copy(request.text)
     return undefined
   })
