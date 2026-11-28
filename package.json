@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "node scripts/build.ts",
-    "build:test": "node scripts/build.ts --test"
+    "build:test": "node scripts/build.ts --test",
+    "e2e": "pnpm build:test && playwright test",
+    "release": "pnpm build && node scripts/release.ts"
   },
   "dependencies": {
     "defuddle": "^0.19.13",

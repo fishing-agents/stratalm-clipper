@@ -12,7 +12,12 @@ export function manifest(target: Target, version: string, test = false): Record<
     commands: { clip: { suggested_key: { default: 'Alt+Shift+S' }, description: 'Clip the page or the selection to StrataLM' } },
     background: target === 'chromium' ? { service_worker: 'background.js' } : { scripts: ['background.js'] },
   }
-  if (target === 'firefox') m.browser_specific_settings = { gecko: { id: 'clipper@stratalm.app', strict_min_version: '128.0' } }
+  // data_collection_permissions: AMO requires it; the extension sends nothing anywhere but the local StrataLM app.
+  if (target === 'firefox') {
+    m.browser_specific_settings = {
+      gecko: { id: 'clipper@stratalm.app', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } },
+    }
+  }
   if (test) m.host_permissions = ['http://127.0.0.1/*']
   return m
 }

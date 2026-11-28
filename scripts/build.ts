@@ -20,5 +20,6 @@ for (const target of targets) {
     logLevel: 'warning',
   })
   for (const page of ['popup.html', 'options.html']) await cp(`src/${page}`, `${out}/${page}`)
+  if (!test) for (const file of ['LICENSE', 'THIRD_PARTY.md']) await cp(file, `${out}/${file}`)
   await writeFile(`${out}/manifest.json`, `${JSON.stringify(manifest(target, version, test), null, 2)}\n`)
 }

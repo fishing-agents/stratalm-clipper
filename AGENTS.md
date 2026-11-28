@@ -26,7 +26,8 @@ BREAKING CHANGE: what breaks and how to adapt (only when it does)
 ## Gates
 
 Before every commit: `pnpm typecheck && pnpm test && pnpm build`; a change to extraction, the background, the popup or the
-build also runs `pnpm build:test && pnpm exec playwright test`.
+build also runs `pnpm e2e` (once: `pnpm exec playwright install chromium`). `pnpm release` builds both release zips into
+`dist/`; a pushed `v*` tag matching `package.json`'s version publishes them.
 
 ## The clip format
 
