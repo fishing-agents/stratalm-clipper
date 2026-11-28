@@ -22,6 +22,10 @@ describe('manifest', () => {
     expect(manifest('firefox', '1.0.0').background).toEqual({ scripts: ['background.js'] })
     expect(manifest('firefox', '1.0.0').browser_specific_settings).toEqual({ gecko: { id: 'clipper@stratalm.app', strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } } })
   })
+  it('chromium needs Chrome 141, whose Windows build no longer drops links over 2,046 characters', () => {
+    expect(manifest('chromium', '1.0.0').minimum_chrome_version).toBe('141')
+    expect(manifest('firefox', '1.0.0')).not.toHaveProperty('minimum_chrome_version')
+  })
   it('the test build may read the local fixture server', () => {
     expect(manifest('chromium', '1.0.0', true).host_permissions).toEqual(['http://127.0.0.1/*'])
   })

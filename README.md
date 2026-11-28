@@ -1,8 +1,8 @@
 # StrataLM Clipper
 
 A browser extension that clips the page you are reading, or your selection, into your [StrataLM](https://github.com/fishing-agents)
-vault as a Markdown note: title, URL, author and date as properties; StrataLM downloads the note's images afterwards. Chromium
-(Chrome, Edge, Brave) and Firefox 140 or later.
+vault as a Markdown note: title, URL, author and date as properties; StrataLM downloads the note's images afterwards. Chrome,
+Edge and other Chromium browsers 141 or later, and Firefox 140 or later.
 
 ## Install
 

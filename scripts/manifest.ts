@@ -17,6 +17,9 @@ export function manifest(target: Target, version: string, test = false): Record<
     m.browser_specific_settings = {
       gecko: { id: 'clipper@stratalm.app', strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } },
     }
+  } else {
+    // Chromium before 141 on Windows drops every link over 2,046 characters, and a clip rides in the link.
+    m.minimum_chrome_version = '141'
   }
   if (test) m.host_permissions = ['http://127.0.0.1/*']
   return m
