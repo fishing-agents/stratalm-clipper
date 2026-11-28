@@ -3,7 +3,7 @@ import { clip, type ClipRequest } from './lib/clip'
 import type { Probe } from './lib/messages'
 import type { ClipKind } from './lib/note'
 import { loadSettings } from './settings'
-import { activeTabId, ask, copyInTab, tabDeps } from './tab'
+import { activeTabId, ask, clearBadge, copyInTab, tabDeps } from './tab'
 
 async function clipTab(tabId: number, request: ClipRequest, frameId = 0): Promise<string> {
   return clip(tabDeps(tabId, copyInTab(tabId), frameId), await loadSettings(), request)
@@ -45,6 +45,11 @@ browser.contextMenus.onClicked.addListener((info, tab) => void clipFromMenu(info
 
 browser.commands.onCommand.addListener(async (command) => {
   if (command === 'clip') await clipQuietly(await activeTabId())
+})
+
+// A new page in the tab ends a failed clip's `!` (a successful clip ends it in tabDeps' open).
+browser.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === 'loading') void clearBadge(tabId)
 })
 
 if (__TEST_BUILD__) {

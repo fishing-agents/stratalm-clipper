@@ -53,7 +53,16 @@ export function tabDeps(tabId: number, copy: (text: string) => Promise<boolean>,
       return { ...page, title: (await ask<Probe>(tabId, { type: 'probe' })).title }
     },
     copy,
-    open: (link) => openLink(tabId, link),
+    open: async (link) => {
+      await openLink(tabId, link)
+      await clearBadge(tabId)
+    },
     now: () => (__CLIP_NOW__ ? new Date(__CLIP_NOW__) : new Date()),
   }
+}
+
+/** Takes back the `!` badge and error title a failed quiet clip left on the tab (background.ts's `report`). */
+export async function clearBadge(tabId: number): Promise<void> {
+  await browser.action.setBadgeText({ tabId, text: '' })
+  await browser.action.setTitle({ tabId, title: browser.runtime.getManifest().action?.default_title ?? '' })
 }
