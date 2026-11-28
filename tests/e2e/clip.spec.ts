@@ -137,8 +137,10 @@ async function clipFrameSelection(path: string, moveTo?: string): Promise<string
     return frames.find((frame) => frame.frameId !== 0)!.frameId
   })
   if (moveTo) {
-    await page.evaluate((url) => (document.querySelector('iframe')!.src = url), moveTo)
-    await page.waitForEvent('framenavigated', (frame) => frame.url() === moveTo)
+    await Promise.all([
+      page.waitForEvent('framenavigated', (frame) => frame.url() === moveTo),
+      page.evaluate((url) => (document.querySelector('iframe')!.src = url), moveTo),
+    ])
   } else {
     await inner.evaluate(() => document.getSelection()!.selectAllChildren(document.getElementById('sel')!))
   }
@@ -201,5 +203,6 @@ test('options: an emptied folder shows Clippings; Saved clears after 2 s but an 
   await expect(status).toContainText(/quota/i)
   await page.clock.fastForward(5000)
   await expect(status).toContainText(/quota/i)
+  await page.clock.resume()
   await page.close()
 })

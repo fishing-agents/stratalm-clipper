@@ -34,7 +34,7 @@ browser.runtime.onInstalled.addListener(() => {
 })
 
 // A selection inside a frame is clipped from that frame (its own URL in refs); a frame the extension cannot script shows
-// the browser's refusal like any other error.
+// "StrataLM cannot read this frame".
 async function clipFromMenu(info: browser.Menus.OnClickData, tab?: browser.Tabs.Tab): Promise<void> {
   if (tab?.id === undefined) return
   if (info.menuItemId === 'clip-selection') await clipQuietly(tab.id, 'selection', info.frameId ?? 0)
