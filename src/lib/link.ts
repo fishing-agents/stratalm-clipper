@@ -37,6 +37,7 @@ export function clipFile(folder: string, title: string): string {
   return [...safe, sanitizeFileName(title)].join('/')
 }
 
+// obsidian-clipper's saveToObsidian (src/utils/obsidian-note-creator.ts), adapted: StrataLM's link and the clipboard fallback.
 export function buildLink(input: LinkInput): string {
   const head = `stratalm://new?file=${encodeURIComponent(input.file)}&clipped=${encodeURIComponent(input.clipped)}${input.clipboard ? '&clipboard' : ''}`
   const vault = input.vault.trim()
