@@ -60,5 +60,6 @@ pnpm release        # dist/stratalm-clipper-{chromium,firefox}-v<version>.zip
 
 ## License
 
-[MIT](LICENSE). Parts are adapted from [obsidian-clipper](https://github.com/obsidianmd/obsidian-clipper), MIT; see
-[`THIRD_PARTY.md`](THIRD_PARTY.md).
+[MIT](LICENSE). Parts are adapted from [obsidian-clipper](https://github.com/obsidianmd/obsidian-clipper), MIT, and the scripts
+bundle defuddle (MIT) and webextension-polyfill (MPL-2.0); see [`THIRD_PARTY.md`](THIRD_PARTY.md). Each build carries the
+licences of what it bundles in `THIRD_PARTY_LICENSES.txt`.

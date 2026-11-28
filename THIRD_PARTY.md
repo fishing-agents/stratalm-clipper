@@ -1,5 +1,20 @@
 # Third-party code
 
+The extension's scripts bundle two npm packages. `THIRD_PARTY_LICENSES.txt`, which `pnpm build` writes into each build from
+esbuild's metafile, holds the licence text, version and source of each and of every package they depend on (defuddle's
+full bundle carries some of its dependencies, among them turndown, temml, mathml-to-latex and @xmldom/xmldom, all MIT). The
+build fails when a bundled package is not listed here or has no licence file.
+
+## defuddle
+
+Source: <https://github.com/kepano/defuddle>, MIT, Copyright (c) 2025 Steph Ango (@kepano). Bundled as `defuddle/full` in
+`content.js`; extracts the page's main content and converts it to Markdown.
+
+## webextension-polyfill
+
+Source: <https://github.com/mozilla/webextension-polyfill>, Mozilla Public License 2.0
+(<https://mozilla.org/MPL/2.0/>), unmodified. Bundled in every script; its source form is at the link above.
+
 ## obsidian-clipper
 
 Source: <https://github.com/obsidianmd/obsidian-clipper>, ported from commit 34cfba8. Adapted here:
