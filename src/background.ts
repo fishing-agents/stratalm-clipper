@@ -5,8 +5,8 @@ import type { ClipKind } from './lib/note'
 import { loadSettings } from './settings'
 import { activeTabId, ask, copyInTab, tabDeps } from './tab'
 
-async function clipTab(tabId: number, request: ClipRequest): Promise<string> {
-  return clip(tabDeps(tabId, copyInTab(tabId)), await loadSettings(), request)
+async function clipTab(tabId: number, request: ClipRequest, frameId = 0): Promise<string> {
+  return clip(tabDeps(tabId, copyInTab(tabId), frameId), await loadSettings(), request)
 }
 
 async function report(tabId: number, error: unknown): Promise<void> {
@@ -19,10 +19,10 @@ async function report(tabId: number, error: unknown): Promise<void> {
   }
 }
 
-async function clipQuietly(tabId: number, kind?: ClipKind): Promise<void> {
+async function clipQuietly(tabId: number, kind?: ClipKind, frameId = 0): Promise<void> {
   try {
     const chosen = kind ?? ((await ask<Probe>(tabId, { type: 'probe' })).hasSelection ? 'selection' : 'article')
-    await clipTab(tabId, { kind: chosen })
+    await clipTab(tabId, { kind: chosen }, frameId)
   } catch (error) {
     await report(tabId, error)
   }
@@ -33,14 +33,23 @@ browser.runtime.onInstalled.addListener(() => {
   browser.contextMenus.create({ id: 'clip-selection', title: 'Clip selection to StrataLM', contexts: ['selection'] })
 })
 
-browser.contextMenus.onClicked.addListener((info, tab) => {
-  if (tab?.id !== undefined) void clipQuietly(tab.id, info.menuItemId === 'clip-selection' ? 'selection' : 'article')
-})
+// A selection inside a frame is clipped from that frame (its own URL in refs); a frame the extension cannot script shows
+// the browser's refusal like any other error.
+async function clipFromMenu(info: browser.Menus.OnClickData, tab?: browser.Tabs.Tab): Promise<void> {
+  if (tab?.id === undefined) return
+  if (info.menuItemId === 'clip-selection') await clipQuietly(tab.id, 'selection', info.frameId ?? 0)
+  else await clipQuietly(tab.id, 'article')
+}
+
+browser.contextMenus.onClicked.addListener((info, tab) => void clipFromMenu(info, tab))
 
 browser.commands.onCommand.addListener(async (command) => {
   if (command === 'clip') await clipQuietly(await activeTabId())
 })
 
 if (__TEST_BUILD__) {
-  Object.assign(globalThis, { clipActiveTab: async (request: ClipRequest) => clipTab(await activeTabId(), request) })
+  Object.assign(globalThis, {
+    clipActiveTab: async (request: ClipRequest) => clipTab(await activeTabId(), request),
+    clipFromMenu,
+  })
 }
