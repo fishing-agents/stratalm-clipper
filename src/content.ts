@@ -16,18 +16,25 @@ async function copy(text: string): Promise<boolean> {
   } catch {
     // not focused or not allowed: try the older command, which clipboardWrite permits
   }
+  // The textarea takes the selection and the focus: give both back to the user afterwards.
+  const selection = document.getSelection()
+  const ranges = Array.from({ length: selection?.rangeCount ?? 0 }, (_, i) => selection!.getRangeAt(i).cloneRange())
+  const focused = document.activeElement as HTMLElement | null
   const area = document.createElement('textarea')
-  area.value = text
-  area.style.position = 'fixed'
-  area.style.opacity = '0'
-  document.body.append(area)
-  area.select()
   try {
+    area.value = text
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.append(area) // throws on a page without a body
+    area.select()
     return document.execCommand('copy')
   } catch {
     return false
   } finally {
     area.remove()
+    focused?.focus?.()
+    selection?.removeAllRanges()
+    for (const range of ranges) selection?.addRange(range)
   }
 }
 
@@ -36,8 +43,9 @@ if (!window.stratalmClipper) {
   window.stratalmClipper = true
   browser.runtime.onMessage.addListener((message: unknown) => {
     const request = message as ContentRequest
-    if (request.type === 'probe') return Promise.resolve(probe(document, location.href))
-    if (request.type === 'extract') return Promise.resolve(extract(document, location.href, request.kind))
+    // A Promise, so that an extraction that throws reaches the background as a rejection with its message.
+    if (request.type === 'probe') return new Promise((resolve) => resolve(probe(document, location.href)))
+    if (request.type === 'extract') return new Promise((resolve) => resolve(extract(document, location.href, request.kind)))
     if (request.type === 'copy') return copy(request.text)
     return undefined
   })

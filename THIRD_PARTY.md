@@ -10,11 +10,17 @@ Source: <https://github.com/obsidianmd/obsidian-clipper>, ported from commit 34c
 | `src/tab.ts` (`openLink`) | `src/utils/obsidian-url.ts` (`openObsidianUrl`) |
 | `src/popup.ts` (`copyHere`), `src/content.ts` (`copy`) | `src/utils/clipboard-utils.ts` (`copyToClipboard`) |
 | `src/lib/clip.ts` (`clip`), `src/lib/link.ts` (`buildLink`) | `src/utils/obsidian-note-creator.ts` (`saveToObsidian`, `tryClipboardWrite`) |
+| `src/content/extract.ts` (`cloneWithContext`) | `src/utils/highlighter.ts` (`serializeRangePreservingAncestors`) |
 
 Departure from upstream: `sanitizeFileName` started from upstream's but now applies one rule on every OS, equal to StrataLM's
 note-name rule (see `CLIP-FORMAT.md` §3): it replaces the forbidden characters with a space instead of removing them per
 platform, removes leading dots, appends `_` to Windows device names, and cuts the name to at most 224 UTF-8 bytes on whole code
 points instead of `slice(0, 245)`, which can split a surrogate pair (making `encodeURIComponent` throw) and exceed 255 bytes.
+
+Departure from upstream: `cloneWithContext` wraps the selection's clone in its ancestors up to the outermost `pre`, `code`,
+table part, list or `blockquote` (none when there is none) instead of up to a given block, and serializes through an inert
+`<template>`. The content script's `copy` gives the page's selection and focus back after the fallback and returns `false`
+instead of throwing when the page has no body.
 
 ```
 MIT License
