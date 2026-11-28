@@ -1,34 +1,22 @@
-// Ported from obsidian-clipper's sanitizeFileName (src/utils/string-utils.ts),
-// MIT, Copyright (c) 2024 Obsidian; see THIRD_PARTY.md.
-export type Platform = 'windows' | 'mac' | 'other'
+// Started from obsidian-clipper's sanitizeFileName (src/utils/string-utils.ts),
+// MIT, Copyright (c) 2024 Obsidian; see THIRD_PARTY.md. The rule is now
+// StrataLM's note-name rule on every OS, so every name is one StrataLM accepts.
 
-export function currentPlatform(): Platform {
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
-  const platform = nav.userAgentData?.platform || nav.platform || ''
-  if (/win/i.test(platform)) return 'windows'
-  if (/mac/i.test(platform)) return 'mac'
-  return 'other'
-}
-
-export function sanitizeFileName(fileName: string, platform: Platform = currentPlatform()): string {
-  let sanitized = fileName.replace(/[#|\^\[\]]/g, '')
-  if (platform === 'windows') {
-    sanitized = sanitized
-      .replace(/[<>:"\/\\?*\x00-\x1F]/g, '')
-      .replace(/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i, '_$1$2')
-      .replace(/[\s.]+$/, '')
-  } else if (platform === 'mac') {
-    sanitized = sanitized.replace(/[\/:\x00-\x1F]/g, '').replace(/^\./, '_')
-  } else {
-    sanitized = sanitized.replace(/[<>:"\/\\|?*\x00-\x1F]/g, '').replace(/^\./, '_')
-  }
-  sanitized = truncateUtf8(sanitized.replace(/^\.+/, '').trim(), MAX_NAME_BYTES)
-  return sanitized.length === 0 ? 'Untitled' : sanitized
-}
-
-// Departs from upstream's slice(0, 245), which can split a surrogate pair and
-// exceed the 255-byte name limit: 240 bytes leaves room for `.md`.
+// 240 bytes leaves room for `.md` (and ` (2)`) within the 255-byte name limit.
 const MAX_NAME_BYTES = 240
+
+export function sanitizeFileName(fileName: string): string {
+  const name = fileName
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .normalize('NFC')
+    .replace(/[\/\\:*?"<>|#^\[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i, '$1_')
+  const cut = truncateUtf8(name, MAX_NAME_BYTES).replace(/[\s.]+$/, '').trimStart()
+  return cut || 'Untitled'
+}
 
 function truncateUtf8(text: string, maxBytes: number): string {
   let bytes = 0

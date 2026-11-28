@@ -25,6 +25,9 @@ describe('buildNote', () => {
   it('keeps the first line of the body indented, dropping only leading blank lines and trailing white space', () => {
     expect(buildNote({ ...base, markdown: '\n  \n    code()\n\ntext  \n\n' }).endsWith('# T\n\n    code()\n\ntext\n')).toBe(true)
   })
+  it('turns CRLF in the body into LF', () => {
+    expect(buildNote({ ...base, markdown: 'a\r\nb\r\n' }).endsWith('# T\n\na\nb\n')).toBe(true)
+  })
   it.each(['a "q": b', 'a\n---\n"b": c', '--- x', 'line\r\nbreak: #x'])('hostile title and author %j survive a YAML parse', (value) => {
     const data = parse(buildNote({ ...base, title: value, author: value }).split('\n---\n')[0]!.slice(4))
     const folded = value.replace(/\s+/g, ' ').trim()
@@ -45,6 +48,11 @@ describe('helpers', () => {
     expect(normalizePublished(' 2026-11-20T09:00:00.5Z ')).toBe('2026-11-20T09:00:00.5Z')
     expect(normalizePublished('2026-11-20')).toBe('2026-11-20')
     expect(normalizePublished('2026-13-45')).toBeUndefined()
+    expect(normalizePublished('2026-02-30')).toBeUndefined()
+    expect(normalizePublished('2026-04-31')).toBeUndefined()
+    expect(normalizePublished('2026-11-20T24:00:00Z')).toBeUndefined()
+    expect(normalizePublished('2026-11-20T09:60:00+08:00')).toBeUndefined()
+    expect(normalizePublished('2028-02-29T23:59:59-05:00')).toBe('2028-02-29T23:59:59-05:00')
     expect(normalizePublished('Chapter 3')).toBeUndefined()
     expect(normalizePublished('November 20, 2026')).toBeUndefined()
     expect(normalizePublished('yesterday')).toBeUndefined()

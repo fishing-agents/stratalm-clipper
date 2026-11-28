@@ -33,7 +33,7 @@ const unicode: NoteInput = {
   clip: 'article',
   markdown: '统一内存让程序申请比显存更多的内存。驱动在需要时把页面在主机与显卡之间迁移。\n\n![调度示意图](https://example.cn/images/diagram.png)',
 }
-const file = (input: NoteInput): string => clipFile('Clippings', input.title, 'other')
+const file = (input: NoteInput): string => clipFile('Clippings', input.title)
 
 describe('the CLIP-FORMAT.md fixtures', () => {
   it.each([

@@ -11,9 +11,10 @@ Source: <https://github.com/obsidianmd/obsidian-clipper>, ported from commit 34c
 | `src/popup.ts` (`copyHere`), `src/content.ts` (`copy`) | `src/utils/clipboard-utils.ts` (`copyToClipboard`) |
 | `src/lib/clip.ts` (`clip`), `src/lib/link.ts` (`buildLink`) | `src/utils/obsidian-note-creator.ts` (`saveToObsidian`, `tryClipboardWrite`) |
 
-Departure from upstream: `sanitizeFileName` cuts the name to at most 240 UTF-8 bytes on whole code points (room for `.md`
-within the 255-byte file-name limit) instead of `slice(0, 245)`, which can split a surrogate pair, making
-`encodeURIComponent` throw, and can exceed 255 bytes.
+Departure from upstream: `sanitizeFileName` started from upstream's but now applies one rule on every OS, equal to StrataLM's
+note-name rule (see `CLIP-FORMAT.md` §3): it replaces the forbidden characters with a space instead of removing them per
+platform, removes leading dots, appends `_` to Windows device names, and cuts the name to at most 240 UTF-8 bytes on whole code
+points instead of `slice(0, 245)`, which can split a surrogate pair (making `encodeURIComponent` throw) and exceed 255 bytes.
 
 ```
 MIT License

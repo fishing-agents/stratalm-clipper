@@ -17,9 +17,9 @@ value is percent-encoded with JavaScript's `encodeURIComponent` (UTF-8).
 
 | Parameter | Required | Meaning |
 | --- | --- | --- |
-| `file` | yes | The note's path in the vault, without `.md`, folders separated by `/` (encoded as `%2F`). Any relative path §3 does not refuse is valid. This extension cleans the folder and each folder part as follows: it removes `#`, `\|`, `^`, `[` and `]`; it removes control characters and `<>:"/\?*` (on macOS only `/` and `:`); a leading `.` becomes `_`; on Windows, a reserved name (`CON`, `NUL`, `COM1`…) gets a leading `_` and trailing dots and spaces go; it trims white space, then cuts each part to at most 240 UTF-8 bytes on whole code points; an empty part becomes `Untitled`. |
+| `file` | yes | The note's path in the vault, without `.md`, segments separated by `/` (encoded as `%2F`). It must follow the rule in §3, *The `file` rule*. |
 | `clipped` | yes | The note's `clipped` value, exactly as in its frontmatter. |
-| `clipboard` | no, no value | The note is on the system clipboard as plain text. |
+| `clipboard` | no | The note is on the system clipboard as plain text. It counts when present, with or without a value. |
 | `content` | yes | The whole note, or (only with `clipboard`) the fallback message below. |
 | `silent` | no | Only the value `true` counts: save without bringing StrataLM forward. Any other value is the same as leaving it out. |
 | `vault` | no | The folder name of the vault the clip is for; StrataLM refuses the clip when another vault is open. Absent: the open vault. |
@@ -61,15 +61,22 @@ leaves it out when the page's date is in any other form.
   this clip*); `title` a string; `refs` one http(s) URL; `clip` `article` or `selection`. Unknown keys are kept.
 - **Saving:** `clip-format` is removed; the note gets the vault's `id` and `lang` as any import does and is written at
   `<file>.md`, numbered ` (2)`, ` (3)`… on a clash, never over a file; folders are created.
-- **Refused paths:** nothing is written when `file` is absolute, contains a `..` segment, has a segment that starts with `.`
-  or equals `node_modules`, ends with `.tmp`, or starts with one of the vault's data folders `decks/`, `reviews/`, `marks/`,
-  `learning/`, `media/` or `threads/`.
+- **The `file` rule:** each `/`-separated segment, taken in Unicode NFC and trimmed, is not empty, contains none of
+  `/ \ : * ? " < > | # ^ [ ]` and does not start with `.`; no segment is `node_modules`; the first segment is not `decks`,
+  `reviews`, `marks`, `learning`, `media` or `threads`. So an absolute path and a `..` segment break it. A `file` that breaks
+  the rule is refused with *StrataLM cannot save a clip at <file>*, and nothing is written.
+- **How this extension makes `file`:** for the folder setting's segments and the title alike, it removes control characters,
+  takes NFC, replaces each of `/ \ : * ? " < > | # ^ [ ]` with a space, folds white space to one space, trims, removes leading
+  dots, appends `_` to a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, in any case, before any
+  extension: `CON_`, `lpt9_.txt`), cuts to at most 240 UTF-8 bytes on whole code points, removes trailing dots and spaces, and
+  writes `Untitled` for an empty result. A segment `node_modules`, or a first segment that is a data folder's name, gets a
+  trailing `_`. The result follows the rule on every operating system.
 - **Duplicates:** an `article` clip whose URL is already the ref of a note is not written again; that note opens (silent: a
   message). A `selection` clip is always written.
 - **Afterwards:** the note joins learning as an import; its `http(s)` images are downloaded into the vault and their links
   rewritten; an image that cannot be downloaded stays a link.
 - **Trust:** a link can only add a new note to the open vault; it never overwrites, opens, deletes or runs anything.
-- Any other action than `new`, or a missing `file`, shows *StrataLM cannot open this link*.
+- Any other action than `new`, or a missing or empty `file` or `clipped`, shows *StrataLM cannot open this link*.
 
 ## 4. Versions
 

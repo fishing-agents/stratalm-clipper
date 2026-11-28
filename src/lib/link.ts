@@ -1,4 +1,4 @@
-import { sanitizeFileName, type Platform } from './file-name'
+import { sanitizeFileName } from './file-name'
 
 export const LINK_LIMIT = 30_000
 export const TOO_LONG =
@@ -21,9 +21,15 @@ export interface LinkInput {
   vault: string
 }
 
-export function clipFile(folder: string, title: string, platform?: Platform): string {
-  const folders = folder.split('/').map((part) => part.trim()).filter(Boolean).map((part) => sanitizeFileName(part, platform))
-  return [...folders, sanitizeFileName(title, platform)].join('/')
+const DATA_FOLDERS = new Set(['decks', 'reviews', 'marks', 'learning', 'media', 'threads'])
+
+export function clipFile(folder: string, title: string): string {
+  const folders = folder.split('/').map((part) => part.trim()).filter(Boolean)
+  const parts = [...folders, title].map((part) => sanitizeFileName(part))
+  // StrataLM refuses a node_modules segment and a path inside one of its data folders.
+  return parts
+    .map((part, i) => (part === 'node_modules' || (i === 0 && DATA_FOLDERS.has(part)) ? `${part}_` : part))
+    .join('/')
 }
 
 export function buildLink(input: LinkInput): string {

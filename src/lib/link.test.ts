@@ -32,8 +32,14 @@ describe('buildLink', () => {
 
 describe('clipFile', () => {
   it('joins the cleaned folder parts and the cleaned title', () => {
-    expect(clipFile('Clippings', 'A: b?', 'other')).toBe('Clippings/A b')
-    expect(clipFile(' /Web/ ../ News/', '显存', 'other')).toBe('Web/_./News/显存')
-    expect(clipFile('', 'T', 'other')).toBe('T')
+    expect(clipFile('Clippings', 'A: b?')).toBe('Clippings/A b')
+    expect(clipFile(' /Web/ ../ News/', '显存')).toBe('Web/Untitled/News/显存')
+    expect(clipFile('', 'T')).toBe('T')
+  })
+  it('gets past the folders StrataLM refuses', () => {
+    expect(clipFile('decks/node_modules', 'T')).toBe('decks_/node_modules_/T')
+    expect(clipFile('Web/decks', 'Media')).toBe('Web/decks/Media')
+    expect(clipFile('', 'media')).toBe('media_')
+    expect(clipFile('', 'node_modules')).toBe('node_modules_')
   })
 })
