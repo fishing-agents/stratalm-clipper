@@ -26,9 +26,13 @@ const URL_ATTRIBUTES = [
   ['video[poster]', 'poster'],
 ] as const
 
+// An empty URL stays empty: to the browser it is no URL (an iframe's about:blank), not the page itself.
 export function absolutize(root: ParentNode, base: string): void {
   for (const [selector, attribute] of URL_ATTRIBUTES) {
-    for (const element of root.querySelectorAll(selector)) element.setAttribute(attribute, resolve(element.getAttribute(attribute)!, base))
+    for (const element of root.querySelectorAll(selector)) {
+      const value = element.getAttribute(attribute)!
+      if (value) element.setAttribute(attribute, resolve(value, base))
+    }
   }
   for (const element of root.querySelectorAll('img[srcset], source[srcset]')) {
     element.setAttribute('srcset', resolveSrcset(element.getAttribute('srcset')!, base))
@@ -37,19 +41,21 @@ export function absolutize(root: ParentNode, base: string): void {
 
 // Adapted from obsidian-clipper src/utils/highlighter.ts (serializeRangePreservingAncestors): cloneContents() leaves
 // out the elements the range sits in, so a selection inside a <pre> would lose its line breaks. Wrap the clone in
-// shallow copies of its ancestors, up to the nearest one the Markdown needs: a <pre> or <code> always, a table when the
-// range spans its rows, a list or quote only when the range spans its items or paragraphs.
+// shallow copies of its ancestors, up to the farthest one the Markdown needs: the outermost <pre> (a line-numbered
+// block nests one inside another) and the nearest <code> always, a table when the range spans its rows, a list or quote
+// only when the range spans its items or paragraphs.
 function cloneWithContext(range: Range): Node {
   const ancestors: Element[] = []
   for (let node: Node | null = range.commonAncestorContainer; node; node = node.parentNode) {
     if (node.nodeType === Node.ELEMENT_NODE) ancestors.push(node as Element)
   }
-  const nearest = (name: string): number => ancestors.findIndex((element) => element.localName === name)
-  const common = ancestors[0]?.localName ?? ''
+  const container = range.commonAncestorContainer
+  // a range inside one text node spans no items, whatever element holds the text
+  const common = container.nodeType === Node.ELEMENT_NODE ? (container as Element).localName : ''
   const outermost = Math.max(
-    nearest('pre'),
-    nearest('code'),
-    ['table', 'thead', 'tbody', 'tfoot', 'tr'].includes(common) ? nearest('table') : -1,
+    ancestors.findLastIndex((element) => element.localName === 'pre'),
+    ancestors.findIndex((element) => element.localName === 'code'),
+    ['table', 'thead', 'tbody', 'tfoot', 'tr'].includes(common) ? ancestors.findIndex((element) => element.localName === 'table') : -1,
     ['ol', 'ul', 'blockquote'].includes(common) ? 0 : -1,
   )
   let wrapped: Node = range.cloneContents()
@@ -78,6 +84,18 @@ export function probe(doc: Document, url: string): Probe {
   }
 }
 
+// The converter fences only a <pre> holding a <code>; Pygments and Sphinx write a bare <pre>. Its <br> lines become line
+// breaks, which a <code> keeps; one child at a time, as a huge listing has too many children to spread.
+export function fenceBarePre(root: ParentNode): void {
+  for (const pre of root.querySelectorAll('pre')) {
+    if (pre.querySelector('code')) continue
+    for (const br of pre.querySelectorAll('br')) br.replaceWith('\n')
+    const code = pre.ownerDocument.createElement('code')
+    while (pre.firstChild) code.append(pre.firstChild)
+    pre.append(code)
+  }
+}
+
 export function extract(doc: Document, url: string, kind: ClipKind): Extracted {
   const selected = kind === 'selection' ? selectionHtml(doc) : ''
   const page = new Defuddle(doc, { url }).parse()
@@ -93,13 +111,7 @@ export function extract(doc: Document, url: string, kind: ClipKind): Extracted {
     // an unparsable base: the page URL
   }
   absolutize(box.content, base)
-  // The converter fences only a <pre> holding a <code>; Pygments and Sphinx write a bare <pre>.
-  for (const pre of box.content.querySelectorAll('pre')) {
-    if (pre.querySelector('code')) continue
-    const code = box.content.ownerDocument.createElement('code')
-    code.append(...pre.childNodes)
-    pre.append(code)
-  }
+  fenceBarePre(box.content)
   const markdown = createMarkdownContent(box.innerHTML, url).trim()
   if (markdown === '') throw new Error('Nothing to clip on this page')
   return { title: page.title || doc.title, url, author: page.author, published: page.published, markdown }

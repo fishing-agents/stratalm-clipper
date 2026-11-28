@@ -17,11 +17,11 @@ note-name rule (see `CLIP-FORMAT.md` §3): it replaces the forbidden characters 
 platform, removes leading dots, appends `_` to Windows device names, and cuts the name to at most 224 UTF-8 bytes on whole code
 points instead of `slice(0, 245)`, which can split a surrogate pair (making `encodeURIComponent` throw) and exceed 255 bytes.
 
-Departure from upstream: `cloneWithContext` wraps the selection's clone in its ancestors up to the nearest one the Markdown
-needs (a `pre` or `code`; a table when the range spans its rows; a list or `blockquote` when the range spans its items)
-instead of up to a given block, and serializes through an inert `<template>`. The content script's `copy` gives the page's
-selection, the focus and a text field's own selection back after the fallback, without scrolling, and returns `false`
-instead of throwing when the page has no body.
+Departure from upstream: `cloneWithContext` wraps the selection's clone in its ancestors up to the farthest one the Markdown
+needs (the outermost `pre`, the nearest `code`; a table when the range spans its rows; a list or `blockquote` when the range
+spans its items) instead of up to a given block, and serializes through an inert `<template>`. The content script's `copy`
+gives the page's selection, the focus and a text field's own selection back after the fallback, without scrolling, and
+returns `false` instead of throwing when the page has no body.
 
 ```
 MIT License

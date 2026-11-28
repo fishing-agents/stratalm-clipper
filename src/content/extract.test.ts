@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { absolutize, extract, probe } from './extract'
+import { absolutize, extract, fenceBarePre, probe } from './extract'
 
 const URL_ = 'http://127.0.0.1:4178/tide-pools.html#when'
 // jsdom's global URL is not one node:fs accepts; read by path
@@ -70,6 +70,14 @@ describe('extract', () => {
     expect([...box.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['data:image/png;base64,AA==', 'https://cdn.example/i.png'])
   })
 
+  it('absolutize: an empty URL stays empty', () => {
+    const box = document.createElement('div')
+    box.innerHTML = '<a href="">a</a><img src=""><iframe src=""></iframe><video poster=""></video>'
+    absolutize(box, 'https://a.example/d/e/f.html')
+    expect([...box.querySelectorAll('a, img, iframe')].map((e) => e.getAttribute(e.localName === 'a' ? 'href' : 'src'))).toEqual(['', '', ''])
+    expect(box.querySelector('video')!.getAttribute('poster')).toBe('')
+  })
+
   it('absolutize: every srcset candidate, source and poster', () => {
     const box = document.createElement('div')
     box.innerHTML =
@@ -130,6 +138,32 @@ describe('extract a selection', () => {
     expect(extract(document, URL_, 'selection').markdown).toBe('```\nplain\n   pre\n\ttab\n```')
   })
 
+  it('a bare <pre> keeps its <br> lines', () => {
+    open('<pre id="pre">one<br>  two<br>three</pre>')
+    selectFrom($('#pre'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('```\none\n  two\nthree\n```')
+  })
+
+  it('fenceBarePre: a <pre> with a great many children', () => {
+    const box = document.createElement('div')
+    const pre = box.appendChild(document.createElement('pre'))
+    for (let i = 0; i < 150_000; i++) pre.append(document.createElement('span'))
+    fenceBarePre(box)
+    expect(pre.childNodes).toHaveLength(1)
+    expect(pre.firstElementChild!.localName).toBe('code')
+    expect(pre.firstElementChild!.childNodes).toHaveLength(150_000)
+  })
+
+  it('inside a Rouge line-numbered block: a fenced block with its lines', () => {
+    open(
+      '<figure class="highlight"><pre><code class="language-python" data-lang="python"><table class="rouge-table"><tbody><tr>' +
+        '<td class="gutter gl"><pre class="lineno">1\n2\n</pre></td><td class="code"><pre id="code">def a():\n    return 1\n</pre></td>' +
+        '</tr></tbody></table></code></pre></figure>',
+    )
+    selectFrom($('#code'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('```python\ndef a():\n    return 1\n```')
+  })
+
   it('two table rows stay a table', () => {
     open('<table><tbody><tr id="r1"><td>a1</td><td>a2</td></tr><tr id="r2"><td>b1</td><td>b2</td></tr><tr><td>c1</td><td>c2</td></tr></tbody></table>')
     selectFrom($('#r1'), $('#r2'))
@@ -152,6 +186,15 @@ describe('extract a selection', () => {
     document.getSelection()!.removeAllRanges()
     selectFrom($('#q'))
     expect(extract(document, URL_, 'selection').markdown).toBe('Some words')
+  })
+
+  it('a word of a quote whose text is its direct child: no marker', () => {
+    open('<blockquote id="q">Some words here</blockquote>')
+    const range = document.createRange()
+    range.setStart($('#q').firstChild!, 5)
+    range.setEnd($('#q').firstChild!, 10)
+    document.getSelection()!.addRange(range)
+    expect(extract(document, URL_, 'selection').markdown).toBe('words')
   })
 
   it('two items of an inner list: only that list', () => {
