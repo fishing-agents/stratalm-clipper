@@ -4,7 +4,7 @@ import './background'
 const api = vi.hoisted(() => ({
   clip: vi.fn(),
   menuClicked: undefined as undefined | ((info: object, tab: object) => void),
-  tabUpdated: undefined as undefined | ((tabId: number, change: object) => void),
+  onUpdated: vi.fn(),
   executeScript: vi.fn(),
   setBadgeText: vi.fn(),
   setTitle: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('webextension-polyfill', () => ({
     runtime: { onInstalled: { addListener: vi.fn() }, getManifest: () => ({ action: { default_title: 'Clip to StrataLM' } }) },
     contextMenus: { onClicked: { addListener: (f: typeof api.menuClicked) => (api.menuClicked = f) } },
     commands: { onCommand: { addListener: vi.fn() } },
-    tabs: { onUpdated: { addListener: (f: typeof api.tabUpdated) => (api.tabUpdated = f) }, update: vi.fn() },
+    tabs: { onUpdated: { addListener: api.onUpdated }, update: vi.fn() },
     scripting: { executeScript: api.executeScript },
     action: { setBadgeText: api.setBadgeText, setTitle: api.setTitle },
   },
@@ -43,10 +43,7 @@ describe('the ! badge of a failed quiet clip', () => {
     await vi.waitFor(cleared)
   })
 
-  it('clears when the tab loads a page', async () => {
-    api.tabUpdated!(1, { title: 'x' })
-    expect(api.setBadgeText).toHaveBeenLastCalledWith({ tabId: 1, text: '!' })
-    api.tabUpdated!(1, { status: 'loading' })
-    await vi.waitFor(cleared)
+  it('is set on that tab alone, which the browser resets when the tab navigates: no page-load listener', () => {
+    expect(api.onUpdated).not.toHaveBeenCalled()
   })
 })
