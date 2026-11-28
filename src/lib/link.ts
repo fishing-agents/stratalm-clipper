@@ -24,12 +24,10 @@ export interface LinkInput {
 const DATA_FOLDERS = new Set(['decks', 'reviews', 'marks', 'learning', 'media', 'threads'])
 
 export function clipFile(folder: string, title: string): string {
-  const folders = folder.split('/').map((part) => part.trim()).filter(Boolean)
-  const parts = [...folders, title].map((part) => sanitizeFileName(part))
-  // StrataLM refuses a node_modules segment and a path inside one of its data folders.
-  return parts
-    .map((part, i) => (part === 'node_modules' || (i === 0 && DATA_FOLDERS.has(part)) ? `${part}_` : part))
-    .join('/')
+  const folders = folder.split('/').map((part) => part.trim()).filter(Boolean).map((part) => sanitizeFileName(part))
+  // StrataLM refuses a node_modules folder and a path inside one of its data folders.
+  const safe = folders.map((part, i) => (part === 'node_modules' || (i === 0 && DATA_FOLDERS.has(part)) ? `${part}_` : part))
+  return [...safe, sanitizeFileName(title)].join('/')
 }
 
 export function buildLink(input: LinkInput): string {

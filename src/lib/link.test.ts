@@ -38,8 +38,9 @@ describe('clipFile', () => {
   })
   it('gets past the folders StrataLM refuses', () => {
     expect(clipFile('decks/node_modules', 'T')).toBe('decks_/node_modules_/T')
+    expect(clipFile(' . .git/hooks', 'T')).toBe('git/hooks/T')
     expect(clipFile('Web/decks', 'Media')).toBe('Web/decks/Media')
-    expect(clipFile('', 'media')).toBe('media_')
-    expect(clipFile('', 'node_modules')).toBe('node_modules_')
+    expect(clipFile('', 'media')).toBe('media')
+    expect(clipFile('Web', 'node_modules')).toBe('Web/node_modules')
   })
 })

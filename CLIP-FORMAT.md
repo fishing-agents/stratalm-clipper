@@ -62,15 +62,17 @@ leaves it out when the page's date is in any other form.
 - **Saving:** `clip-format` is removed; the note gets the vault's `id` and `lang` as any import does and is written at
   `<file>.md`, numbered ` (2)`, ` (3)`… on a clash, never over a file; folders are created.
 - **The `file` rule:** each `/`-separated segment, taken in Unicode NFC and trimmed, is not empty, contains none of
-  `/ \ : * ? " < > | # ^ [ ]` and does not start with `.`; no segment is `node_modules`; the first segment is not `decks`,
-  `reviews`, `marks`, `learning`, `media` or `threads`. So an absolute path and a `..` segment break it. A `file` that breaks
-  the rule is refused with *StrataLM cannot save a clip at <file>*, and nothing is written.
+  `/ \ : * ? " < > | # ^ [ ]` and does not start with `.`; no folder segment (any segment but the last) is `node_modules`;
+  when there are folders, the first is not `decks`, `reviews`, `marks`, `learning`, `media` or `threads`; and the note's folder
+  is not inside a Hugo site of the vault. So an absolute path and a `..` segment break it. A `file` that breaks the rule is
+  refused with *StrataLM cannot save a clip at <file>*, and nothing is written.
 - **How this extension makes `file`:** for the folder setting's segments and the title alike, it removes control characters,
-  takes NFC, replaces each of `/ \ : * ? " < > | # ^ [ ]` with a space, folds white space to one space, trims, removes leading
-  dots, appends `_` to a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, in any case, before any
-  extension: `CON_`, `lpt9_.txt`), cuts to at most 240 UTF-8 bytes on whole code points, removes trailing dots and spaces, and
-  writes `Untitled` for an empty result. A segment `node_modules`, or a first segment that is a data folder's name, gets a
-  trailing `_`. The result follows the rule on every operating system.
+  takes NFC, replaces each of `/ \ : * ? " < > | # ^ [ ]` with a space, folds white space to one space, removes leading white
+  space and dots, cuts to at most 224 UTF-8 bytes on whole code points (StrataLM writes through a temporary name 21 bytes
+  longer than `<name>.md`), removes trailing dots and white space, then appends `_` to a Windows device name (`CON`, `PRN`,
+  `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, in any case, before any extension: `CON_`, `lpt9_.txt`), and writes `Untitled`
+  when no visible character is left. A folder segment `node_modules`, or a first folder that is a data folder's name, gets a
+  trailing `_`. The result follows the rule on every operating system; the Hugo-site refusal depends on the vault.
 - **Duplicates:** an `article` clip whose URL is already the ref of a note is not written again; that note opens (silent: a
   message). A `selection` clip is always written.
 - **Afterwards:** the note joins learning as an import; its `http(s)` images are downloaded into the vault and their links
