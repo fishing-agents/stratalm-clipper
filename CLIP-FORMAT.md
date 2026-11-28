@@ -58,10 +58,11 @@ leaves it out when the page's date is in any other form.
   with `clipboard`, the clipboard's text when it is a clip whose `clipped` equals the link's `clipped`, so a stale clip left on
   the clipboard is never saved. Otherwise nothing is saved and `content` is shown as the message.
 - **Checks:** `clip-format` of the chosen text must be the number 1 (a greater one is refused with *Update StrataLM to save
-  this clip*); `title` a string; `refs` one http(s) URL; `clip` `article` or `selection`. Unknown keys are kept.
-- **Saving:** `clip-format` is removed, and so is every other frontmatter key StrataLM gives a meaning to (the clip keys above
-  excepted), so a clip cannot set them; the note gets the vault's `id` and `lang` as any import does and is written at
-  `<file>.md`, numbered ` (2)`, ` (3)`… on a clash, never over a file; folders are created.
+  this clip*); `title` a string; `refs` one http(s) URL; `clip` `article` or `selection`.
+- **Saving:** `clip-format` is removed, and so is every frontmatter key StrataLM knows (the clip keys above excepted) and
+  every key that is a whole number, so a clip cannot set them: a kept key is one StrataLM does not know and is not a whole
+  number. The note gets the vault's `id` and `lang` as any import does and is written at `<file>.md`, numbered ` (2)`,
+  ` (3)`… on a clash, never over a file; folders are created.
 - **The `file` rule:** each `/`-separated segment, taken in Unicode NFC and trimmed, is not empty, contains none of
   `/ \ : * ? " < > | # ^ [ ]` and does not start with `.`; no folder segment (any segment but the last) is `node_modules`;
   when there are folders, the first is not `decks`, `reviews`, `marks`, `learning`, `media` or `threads`, nor `Prompts` in any
