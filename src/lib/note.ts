@@ -18,6 +18,8 @@ const RFC3339 = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?
 export function pageRef(url: string): string {
   const u = new URL(url)
   u.hash = ''
+  u.username = ''
+  u.password = ''
   return u.href
 }
 

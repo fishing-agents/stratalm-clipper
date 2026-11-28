@@ -39,9 +39,10 @@ describe('buildNote', () => {
 })
 
 describe('helpers', () => {
-  it('pageRef removes the fragment and keeps the query', () => {
+  it('pageRef removes the fragment and the user name and password, and keeps the query', () => {
     expect(pageRef('https://a.example/p?x=1#sec')).toBe('https://a.example/p?x=1')
     expect(pageRef('https://a.example/p#')).toBe('https://a.example/p')
+    expect(pageRef('https://user:pw@a.example/p?x=1#sec')).toBe('https://a.example/p?x=1')
   })
   it('normalizePublished keeps an RFC 3339 date-time or date as written and drops the rest', () => {
     expect(normalizePublished('2026-11-01T08:00:00+08:00')).toBe('2026-11-01T08:00:00+08:00')

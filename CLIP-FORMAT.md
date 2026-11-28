@@ -38,7 +38,7 @@ UTF-8 Markdown with YAML frontmatter. The keys, in this order:
 | `title` | string | always |
 | `kind` | `text` | always |
 | `source` | `url` | always |
-| `refs` | list of one string: the page URL without its fragment | always |
+| `refs` | list of one string: the page URL without its fragment, user name and password | always |
 | `author` | string | when known |
 | `published` | string, RFC 3339 | when known |
 | `clipped` | string, RFC 3339 in UTC (`Z`) | always |
