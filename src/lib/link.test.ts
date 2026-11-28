@@ -43,4 +43,11 @@ describe('clipFile', () => {
     expect(clipFile('', 'media')).toBe('media')
     expect(clipFile('Web', 'node_modules')).toBe('Web/node_modules')
   })
+  it('adds _ to a first folder Prompts in any case or compatibility spelling', () => {
+    expect(clipFile('Prompts/a', 'T')).toBe('Prompts_/a/T')
+    expect(clipFile('PROMPTS', 'T')).toBe('PROMPTS_/T')
+    expect(clipFile('Ｐrompts', 'T')).toBe('Ｐrompts_/T')
+    expect(clipFile('Web/prompts', 'T')).toBe('Web/prompts/T')
+    expect(clipFile('', 'Prompts')).toBe('Prompts')
+  })
 })

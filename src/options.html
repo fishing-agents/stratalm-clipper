@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>StrataLM Clipper options</title>
+    <style>
+      body { font: 13px system-ui, sans-serif; margin: 12px; }
+      label { display: block; margin: 8px 0 2px; }
+    </style>
+  </head>
+  <body>
+    <label for="folder">Folder</label>
+    <input id="folder" type="text">
+    <label><input id="open-app" type="checkbox"> Open StrataLM after clipping</label>
+    <label for="vault">Vault (empty: the vault open in StrataLM)</label>
+    <input id="vault" type="text">
+    <p id="status" role="status"></p>
+    <script src="options.js"></script>
+  </body>
+</html>

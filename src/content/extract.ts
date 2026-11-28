@@ -26,7 +26,8 @@ const URL_ATTRIBUTES = [
   ['video[poster]', 'poster'],
 ] as const
 
-// An empty URL stays empty: to the browser it is no URL (an iframe's about:blank), not the page itself.
+// An empty URL is left as written: an empty href already means the page itself, and an empty src is no resource at all
+// (an iframe's about:blank), not the page.
 export function absolutize(root: ParentNode, base: string): void {
   for (const [selector, attribute] of URL_ATTRIBUTES) {
     for (const element of root.querySelectorAll(selector)) {

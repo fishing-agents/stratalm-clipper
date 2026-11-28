@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>StrataLM Clipper</title>
+    <style>
+      body { font: 13px system-ui, sans-serif; width: 320px; margin: 12px; }
+      label { display: block; margin: 8px 0 2px; }
+      input[type="text"] { width: 100%; box-sizing: border-box; }
+      fieldset { border: 0; padding: 0; margin: 8px 0; display: flex; gap: 12px; }
+      fieldset label { display: inline; margin: 0; }
+      #error { color: #b00020; }
+    </style>
+  </head>
+  <body>
+    <label for="title">Title</label>
+    <input id="title" type="text">
+    <label for="folder">Folder</label>
+    <input id="folder" type="text">
+    <fieldset>
+      <label><input type="radio" name="kind" value="article" checked> Article</label>
+      <label id="selection-choice" hidden><input id="selection" type="radio" name="kind" value="selection"> Selection</label>
+    </fieldset>
+    <button id="clip" type="button">Clip</button>
+    <a id="options" href="#">Options</a>
+    <p id="error" role="alert"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>

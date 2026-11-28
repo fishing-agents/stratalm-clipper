@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { clip, type ClipDeps } from './clip'
+import { TOO_LONG } from './link'
+
+const page = { title: 'Tide Pools', url: 'https://a.example/p#x', author: 'A', published: '', markdown: 'Body.' }
+const settings = { folder: 'Clippings', openApp: true, vault: '' }
+const CLIPPED = '&clipped=2026-11-28T10%3A15%3A00Z'
+
+function deps(copied: boolean, markdown = page.markdown, title = page.title) {
+  const calls = { copied: [] as string[], opened: [] as string[], kinds: [] as string[] }
+  const d: ClipDeps = {
+    extract: async (kind) => (calls.kinds.push(kind), { ...page, title, markdown }),
+    copy: async (text) => (calls.copied.push(text), copied),
+    open: async (link) => void calls.opened.push(link),
+    now: () => new Date('2026-11-28T10:15:00Z'),
+  }
+  return { d, calls }
+}
+
+describe('clip', () => {
+  it('copies the note, then opens the link with &clipboard and the note as content', async () => {
+    const { d, calls } = deps(true)
+    const link = await clip(d, settings, { kind: 'selection' })
+    expect(calls.kinds).toEqual(['selection'])
+    expect(calls.copied[0]).toContain('refs: ["https://a.example/p"]\n')
+    expect(calls.copied[0]).toContain('\nclip: selection\n')
+    expect(link).toBe(`stratalm://new?file=Clippings%2FTide%20Pools${CLIPPED}&clipboard&content=${encodeURIComponent(calls.copied[0]!)}`)
+    expect(calls.opened).toEqual([link])
+  })
+  it('the edited title and folder win; openApp off sends silent; vault is passed', async () => {
+    const { d } = deps(true)
+    const link = await clip(d, { folder: 'X', openApp: false, vault: 'V' }, { kind: 'article', title: 'New: name', folder: 'Web' })
+    expect(link).toMatch(/^stratalm:\/\/new\?file=Web%2FNew%20name&clipped=[^&]+&clipboard&content=---.*%23%20New%3A%20name.*&silent=true&vault=V$/)
+  })
+  it('a failed clipboard write leaves &clipboard out', async () => {
+    const { d } = deps(false)
+    expect(await clip(d, settings, { kind: 'article' })).toMatch(new RegExp(`^stratalm://new\\?file=Clippings%2FTide%20Pools${CLIPPED}&content=---`))
+  })
+  it('too long without a clipboard: refused, nothing opened', async () => {
+    const { d, calls } = deps(false, 'x'.repeat(40_000))
+    await expect(clip(d, settings, { kind: 'article' })).rejects.toThrow(TOO_LONG)
+    expect(calls.opened).toEqual([])
+  })
+  it('a lone surrogate in the title or body becomes U+FFFD instead of crashing', async () => {
+    const { d, calls } = deps(true, 'a\uD800b', 'T\uDC00')
+    const link = await clip(d, settings, { kind: 'article' })
+    expect(calls.copied[0]).toContain('# T\uFFFD\n\na\uFFFDb\n')
+    expect(link).toContain(`file=Clippings%2FT${encodeURIComponent('\uFFFD')}&`)
+  })
+})
