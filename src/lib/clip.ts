@@ -22,7 +22,10 @@ const wellFormed = (text: string): string => text.replace(/\p{Cs}/gu, '\uFFFD')
 // obsidian-clipper's saveToObsidian + tryClipboardWrite (src/utils/obsidian-note-creator.ts), adapted.
 export async function clip(deps: ClipDeps, settings: Settings, request: ClipRequest): Promise<string> {
   const page = await deps.extract(request.kind)
-  if (page.url.startsWith('file:')) throw new Error('StrataLM cannot clip local files')
+  const { protocol } = new URL(page.url)
+  if (protocol === 'file:') throw new Error('StrataLM cannot clip local files')
+  // refs must be one http(s) URL (CLIP-FORMAT §2): an about:srcdoc frame, a data: or blob: page cannot be a clip.
+  if (protocol !== 'http:' && protocol !== 'https:') throw new Error('StrataLM can only clip web pages')
   const title = wellFormed(request.title?.trim() || page.title)
   const clipped = deps.now()
   const note = buildNote({

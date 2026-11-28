@@ -10,7 +10,9 @@ const origin = 'http://127.0.0.1:4178'
 const pages: Record<string, string> = {
   '/empty.html': '<!doctype html><title>Empty</title><body></body>',
   '/frame.html': '<!doctype html><title>Outer</title><body><p>Outer page.</p><iframe src="/inner.html"></iframe></body>',
-  '/inner.html': '<!doctype html><title>Inner</title><body><article><p id="sel">Anemones close at low tide.</p></article></body>',
+  '/srcdoc.html':
+    '<!doctype html><title>Outer</title><body><iframe srcdoc="<article><p id=sel>Anemones close at low tide.</p></article>"></iframe></body>',
+  '/inner.html': '<!doctype html><body><article><p id="sel">Anemones close at low tide.</p></article></body>',
 }
 
 // A real 200×150 grey PNG: the browser's defuddle drops an image that fails to load.
@@ -66,8 +68,8 @@ test.beforeAll(async () => {
     response.end(pages[request.url ?? ''] ?? page)
   })
   await new Promise<void>((resolve) => server.listen(4178, '127.0.0.1', resolve))
-  // CHROME: a Chrome binary to run instead of Playwright's Chromium (e.g. Chrome for Testing, whose native `browser`
-  // namespace makes the polyfill a no-op).
+  // CHROME: a Chrome binary to run instead of Playwright's Chromium. Chrome for Testing 150 prefixes a content script's
+  // rejection with "Uncaught Error: "; Playwright's Chromium 159 does not.
   context = await chromium.launchPersistentContext('', {
     ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chromium' }),
     headless: false,
@@ -101,7 +103,7 @@ test('clipping a page puts the note on the clipboard and opens the stratalm link
   await page.close()
 })
 
-test("a content script's failure reaches the user as its plain message", async () => {
+test("a content script's failure reaches the user as its plain message (the prefix shows only with CHROME)", async () => {
   const page = await context.newPage()
   await page.goto(`${origin}/empty.html`)
   await page.bringToFront()
@@ -115,41 +117,89 @@ test("a content script's failure reaches the user as its plain message", async (
   await page.close()
 })
 
-test('Clip selection clips the selection inside the frame it was made in', async () => {
+// Clicks *Clip selection* in the page's only iframe, after moving the frame to `moveTo` if given; gives the alerts the clip
+// showed. The frame's id is read while the extension can still script it: it stays the same across a navigation.
+async function clipFrameSelection(path: string, moveTo?: string): Promise<string[]> {
   const page = await context.newPage()
-  await page.goto(`${origin}/frame.html`)
+  const alerts: string[] = []
+  page.on('dialog', (dialog) => {
+    alerts.push(dialog.message())
+    void dialog.accept()
+  })
+  await page.goto(`${origin}${path}`)
   await page.bringToFront()
-  const inner = page.frames().find((frame) => frame.url().endsWith('/inner.html'))!
-  await inner.waitForSelector('#sel')
-  await inner.evaluate(() => document.getSelection()!.selectAllChildren(document.getElementById('sel')!))
-
-  await worker.evaluate(async () => {
+  const inner = page.frames().find((frame) => frame !== page.mainFrame())!
+  await inner.waitForLoadState()
+  const frameId = await worker.evaluate(async () => {
     const api = globalThis as unknown as Api
     const [tab] = await api.chrome.tabs.query({ active: true, currentWindow: true })
-    const frames = await api.chrome.scripting.executeScript({ target: { tabId: tab!.id, allFrames: true }, func: () => location.pathname })
-    const frameId = frames.find((frame) => frame.result === '/inner.html')!.frameId
-    await api.clipFromMenu({ menuItemId: 'clip-selection', frameId }, tab!)
+    const frames = await api.chrome.scripting.executeScript({ target: { tabId: tab!.id, allFrames: true }, func: () => location.href })
+    return frames.find((frame) => frame.frameId !== 0)!.frameId
   })
+  if (moveTo) {
+    await page.evaluate((url) => (document.querySelector('iframe')!.src = url), moveTo)
+    await page.waitForEvent('framenavigated', (frame) => frame.url() === moveTo)
+  } else {
+    await inner.evaluate(() => document.getSelection()!.selectAllChildren(document.getElementById('sel')!))
+  }
+  await worker.evaluate(async (frameId) => {
+    const api = globalThis as unknown as Api
+    const [tab] = await api.chrome.tabs.query({ active: true, currentWindow: true })
+    await api.clipFromMenu({ menuItemId: 'clip-selection', frameId }, tab!)
+  }, frameId)
+  await page.close()
+  return alerts
+}
 
+test('Clip selection clips the selection inside the frame it was made in, under the page title', async () => {
+  expect(await clipFrameSelection('/frame.html')).toEqual([])
   const link = decodeURIComponent((await lastLink()) ?? '')
+  expect(link).toMatch(/^stratalm:\/\/new\?file=Clippings\/Outer&/)
+  expect(link).toContain('\ntitle: "Outer"\n')
   expect(link).toContain(`refs: ["${origin}/inner.html"]\n`)
   expect(link).toContain('\nclip: selection\n')
   expect(link).toContain('Anemones close at low tide.')
-  await page.close()
 })
 
-test('options: an emptied folder shows Clippings, and Saved clears after 2 s', async () => {
+test('a selection in a srcdoc frame is refused: it is not a web page', async () => {
+  expect(await clipFrameSelection('/srcdoc.html')).toEqual(['StrataLM can only clip web pages'])
+  expect(await lastLink()).toBeUndefined()
+})
+
+test('a selection in a frame the extension cannot read says so', async () => {
+  // localhost is not the test build's host permission (127.0.0.1): the extension cannot script the frame there.
+  expect(await clipFrameSelection('/frame.html', 'http://localhost:4178/inner.html')).toEqual(['StrataLM cannot read this frame'])
+  expect(await lastLink()).toBeUndefined()
+})
+
+test('options: an emptied folder shows Clippings; Saved clears after 2 s but an error stays', async () => {
   const id = new URL(worker.url()).host
   const page = await context.newPage()
+  // a paused clock: only fastForward moves the page's timers
+  const start = new Date('2026-11-28T10:00:00Z').getTime()
+  await page.clock.install({ time: start })
   await page.goto(`chrome-extension://${id}/options.html`)
+  await page.clock.pauseAt(start + 60_000)
   const folder = page.locator('#folder')
+  const status = page.locator('#status')
   await expect(folder).toHaveValue('Clippings')
   await folder.fill('')
   await folder.dispatchEvent('change')
-  await expect(page.locator('#status')).toHaveText('Saved')
+  await expect(status).toHaveText('Saved')
   await expect(folder).toHaveValue('Clippings')
-  await page.waitForTimeout(1500)
-  await expect(page.locator('#status')).toHaveText('Saved')
-  await expect(page.locator('#status')).toHaveText('', { timeout: 1500 })
+  await page.clock.fastForward(1999)
+  await expect(status).toHaveText('Saved')
+  await page.clock.fastForward(1)
+  await expect(status).toHaveText('')
+
+  // a save storage.sync refuses (over 8 KB per item) within 2 s of a good one keeps its error
+  await folder.dispatchEvent('change')
+  await expect(status).toHaveText('Saved')
+  await page.clock.fastForward(1000)
+  await page.locator('#vault').fill('x'.repeat(9000))
+  await page.locator('#vault').dispatchEvent('change')
+  await expect(status).toContainText(/quota/i)
+  await page.clock.fastForward(5000)
+  await expect(status).toContainText(/quota/i)
   await page.close()
 })

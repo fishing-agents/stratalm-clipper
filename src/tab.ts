@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill'
 import type { ClipDeps } from './lib/clip'
-import type { ContentRequest, Extracted } from './lib/messages'
+import type { ContentRequest, Extracted, Probe } from './lib/messages'
 
 export async function activeTabId(): Promise<number> {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
@@ -9,8 +9,21 @@ export async function activeTabId(): Promise<number> {
 }
 
 export async function ask<T>(tabId: number, request: ContentRequest, frameId = 0): Promise<T> {
-  await browser.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: ['content.js'] })
-  const answer: unknown = await browser.tabs.sendMessage(tabId, request, { frameId })
+  try {
+    await browser.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: ['content.js'] })
+  } catch (error) {
+    // A frame of another origin than the tab: activeTab does not reach it.
+    if (frameId !== 0) throw new Error('StrataLM cannot read this frame')
+    throw error
+  }
+  let answer: unknown
+  try {
+    answer = await browser.tabs.sendMessage(tabId, request, { frameId })
+  } catch (error) {
+    // Chrome 148+'s native `browser` hands on a content script's throw as "Uncaught Error: <message>".
+    if (error instanceof Error) throw new Error(error.message.replace(/^Uncaught \w*Error: /, ''))
+    throw error
+  }
   // The content script answers a failure with { error } (see content.ts).
   if (typeof answer === 'object' && answer !== null && 'error' in answer) throw new Error(String(answer.error))
   return answer as T
@@ -33,7 +46,12 @@ export const copyInTab =
 
 export function tabDeps(tabId: number, copy: (text: string) => Promise<boolean>, frameId = 0): ClipDeps {
   return {
-    extract: (kind) => ask<Extracted>(tabId, { type: 'extract', kind }, frameId),
+    extract: async (kind) => {
+      const page = await ask<Extracted>(tabId, { type: 'extract', kind }, frameId)
+      // Frames seldom have a title of their own: the tab's page names the clip then.
+      if (frameId === 0 || page.title.trim()) return page
+      return { ...page, title: (await ask<Probe>(tabId, { type: 'probe' })).title }
+    },
     copy,
     open: (link) => openLink(tabId, link),
     now: () => (__CLIP_NOW__ ? new Date(__CLIP_NOW__) : new Date()),

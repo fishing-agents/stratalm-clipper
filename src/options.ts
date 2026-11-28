@@ -8,10 +8,11 @@ const status = document.getElementById('status') as HTMLParagraphElement
 let clearStatus = 0
 
 async function save(): Promise<void> {
+  // First, so that an earlier save's timer cannot wipe this one's error.
+  clearTimeout(clearStatus)
   folder.value = folder.value.trim() || DEFAULT_SETTINGS.folder
   await saveSettings({ folder: folder.value, openApp: openApp.checked, vault: vault.value.trim() })
   status.textContent = 'Saved'
-  clearTimeout(clearStatus)
   clearStatus = window.setTimeout(() => (status.textContent = ''), 2000)
 }
 

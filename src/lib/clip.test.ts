@@ -54,4 +54,14 @@ describe('clip', () => {
     expect(calls.copied).toEqual([])
     expect(calls.opened).toEqual([])
   })
+  it.each(['about:srcdoc', 'about:blank', 'data:text/html,<p>x</p>', 'blob:http://a.example/1', 'chrome-extension://x/p.html'])(
+    'a page that is not http(s) (%s) is refused, nothing copied or opened',
+    async (url) => {
+      const { d, calls } = deps(true)
+      d.extract = async () => ({ ...page, url })
+      await expect(clip(d, settings, { kind: 'selection' })).rejects.toThrow('StrataLM can only clip web pages')
+      expect(calls.copied).toEqual([])
+      expect(calls.opened).toEqual([])
+    },
+  )
 })
