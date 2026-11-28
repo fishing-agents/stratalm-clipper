@@ -50,4 +50,13 @@ describe('clipFile', () => {
     expect(clipFile('Web/prompts', 'T')).toBe('Web/prompts/T')
     expect(clipFile('', 'Prompts')).toBe('Prompts')
   })
+  it('adds _ to a folder segment ending in .tmp in any case', () => {
+    expect(clipFile('a.tmp/b.TMP/c', 'T')).toBe('a.tmp_/b.TMP_/c/T')
+    expect(clipFile('Web', 'x.tmp')).toBe('Web/x.tmp')
+  })
+  it('compares the first folder in NFKC, without trailing dots and spaces, in any case', () => {
+    expect(clipFile('Prompts．', 'T')).toBe('Prompts．_/T')
+    expect(clipFile('Decks/x', 'T')).toBe('Decks_/x/T')
+    expect(clipFile('ｍｅｄｉａ　', 'T')).toBe('ｍｅｄｉａ_/T')
+  })
 })

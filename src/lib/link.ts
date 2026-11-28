@@ -21,14 +21,16 @@ export interface LinkInput {
   vault: string
 }
 
-const DATA_FOLDERS = new Set(['decks', 'reviews', 'marks', 'learning', 'media', 'threads'])
+const RESERVED_FIRST = new Set(['decks', 'reviews', 'marks', 'learning', 'media', 'threads', 'prompts'])
 
 export function clipFile(folder: string, title: string): string {
   const folders = folder.split('/').map((part) => part.trim()).filter(Boolean).map((part) => sanitizeFileName(part))
-  // StrataLM refuses a node_modules folder, a path inside one of its data folders and one inside Prompts/ (any case or
-  // compatibility spelling).
+  // StrataLM refuses a node_modules folder or one ending in .tmp (any case), and a path inside one of its data folders or
+  // Prompts/ (the first folder in NFKC, without trailing dots and spaces, in any case).
   const safe = folders.map((part, i) =>
-    part === 'node_modules' || (i === 0 && (DATA_FOLDERS.has(part) || part.normalize('NFKC').toLowerCase() === 'prompts'))
+    part === 'node_modules' ||
+    /\.tmp$/i.test(part) ||
+    (i === 0 && RESERVED_FIRST.has(part.normalize('NFKC').replace(/[.\s]+$/, '').toLowerCase()))
       ? `${part}_`
       : part,
   )
