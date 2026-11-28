@@ -2,7 +2,7 @@
 
 ## obsidian-clipper
 
-Source: <https://github.com/obsidianmd/obsidian-clipper>. Adapted here:
+Source: <https://github.com/obsidianmd/obsidian-clipper>, ported from commit 34cfba8. Adapted here:
 
 | Here | From |
 | --- | --- |
@@ -10,6 +10,10 @@ Source: <https://github.com/obsidianmd/obsidian-clipper>. Adapted here:
 | `src/tab.ts` (`openLink`) | `src/utils/obsidian-url.ts` (`openObsidianUrl`) |
 | `src/popup.ts` (`copyHere`), `src/content.ts` (`copy`) | `src/utils/clipboard-utils.ts` (`copyToClipboard`) |
 | `src/lib/clip.ts` (`clip`), `src/lib/link.ts` (`buildLink`) | `src/utils/obsidian-note-creator.ts` (`saveToObsidian`, `tryClipboardWrite`) |
+
+Departure from upstream: `sanitizeFileName` cuts the name to at most 240 UTF-8 bytes on whole code points (room for `.md`
+within the 255-byte file-name limit) instead of `slice(0, 245)`, which can split a surrogate pair, making
+`encodeURIComponent` throw, and can exceed 255 bytes.
 
 ```
 MIT License

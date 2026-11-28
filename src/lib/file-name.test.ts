@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sanitizeFileName } from './file-name'
+import { buildLink } from './link'
 
 describe('sanitizeFileName (obsidian-clipper rule)', () => {
   it('drops link characters on every platform', () => {
@@ -16,10 +17,20 @@ describe('sanitizeFileName (obsidian-clipper rule)', () => {
     expect(sanitizeFileName('CON', 'windows')).toBe('_CON')
     expect(sanitizeFileName('report. . ', 'windows')).toBe('report')
   })
-  it('keeps Chinese, trims, cuts at 245 characters, and is never empty', () => {
+  it('keeps Chinese, trims, cuts at 240 UTF-8 bytes, and is never empty', () => {
     expect(sanitizeFileName('  显存超分配与调度  ', 'other')).toBe('显存超分配与调度')
-    expect(sanitizeFileName('x'.repeat(300), 'other')).toHaveLength(245)
+    expect(sanitizeFileName('x'.repeat(300), 'other')).toHaveLength(240)
     expect(sanitizeFileName(' [] ', 'other')).toBe('Untitled')
     expect(sanitizeFileName('...', 'windows')).toBe('Untitled')
+  })
+  it('never splits a surrogate pair, so the link builder can encode the name', () => {
+    const name = sanitizeFileName('x'.repeat(244) + '😀tail', 'other')
+    expect(name).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/)
+    expect(() => buildLink({ file: name, note: 'N', clipboard: true, silent: false, vault: '' })).not.toThrow()
+  })
+  it('keeps a name within 240 UTF-8 bytes, cut on whole code points', () => {
+    const name = sanitizeFileName('显'.repeat(300), 'other')
+    expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(240)
+    expect(name).toBe('显'.repeat(80))
   })
 })

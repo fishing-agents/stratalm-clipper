@@ -22,6 +22,22 @@ export function sanitizeFileName(fileName: string, platform: Platform = currentP
   } else {
     sanitized = sanitized.replace(/[<>:"\/\\|?*\x00-\x1F]/g, '').replace(/^\./, '_')
   }
-  sanitized = sanitized.replace(/^\.+/, '').trim().slice(0, 245)
+  sanitized = truncateUtf8(sanitized.replace(/^\.+/, '').trim(), MAX_NAME_BYTES)
   return sanitized.length === 0 ? 'Untitled' : sanitized
+}
+
+// Departs from upstream's slice(0, 245), which can split a surrogate pair and
+// exceed the 255-byte name limit: 240 bytes leaves room for `.md`.
+const MAX_NAME_BYTES = 240
+
+function truncateUtf8(text: string, maxBytes: number): string {
+  let bytes = 0
+  let end = 0
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4
+    if (bytes > maxBytes) break
+    end += ch.length
+  }
+  return text.slice(0, end)
 }
