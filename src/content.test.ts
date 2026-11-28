@@ -46,11 +46,14 @@ describe('the content script', () => {
     expect(document.querySelector('textarea')).toBeNull()
   })
 
-  it('copy gives the focus back', async () => {
+  it("copy gives the focus back, with the field's own selection", async () => {
     const input = document.getElementById('i') as HTMLInputElement
+    input.value = 'hello world'
     input.focus()
+    input.setSelectionRange(2, 7, 'backward')
     await send({ type: 'copy', text: 'note' })
     expect(document.activeElement).toBe(input)
+    expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([2, 7, 'backward'])
   })
 
   it('copy on a page without a body gives false', async () => {

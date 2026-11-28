@@ -75,7 +75,7 @@ describe('extract', () => {
     box.innerHTML =
       '<picture><source srcset="/_next/image?url=%2Fa.png&amp;w=640 640w, /_next/image?url=%2Fa.png&amp;w=1080 1080w" src="v.webm"></picture>' +
       '<img srcset="images/s.png 400w,images/b.png 800w"><img srcset="c/x,1.png 1x, c/y.png 2x"><img srcset="one.png, two.png">' +
-      '<video poster="p.jpg"></video>'
+      '<video poster="p.jpg" src="v.mp4"><track src="t.vtt"></video><audio src="a.mp3"></audio><iframe src="f.html"></iframe>'
     absolutize(box, 'https://a.example/d/e/f.html')
     const source = box.querySelector('source')!
     expect(source.getAttribute('srcset')).toBe(
@@ -88,6 +88,12 @@ describe('extract', () => {
       'https://a.example/d/e/one.png, https://a.example/d/e/two.png',
     ])
     expect(box.querySelector('video')!.getAttribute('poster')).toBe('https://a.example/d/e/p.jpg')
+    expect(['video', 'track', 'audio', 'iframe'].map((tag) => box.querySelector(tag)!.getAttribute('src'))).toEqual([
+      'https://a.example/d/e/v.mp4',
+      'https://a.example/d/e/t.vtt',
+      'https://a.example/d/e/a.mp3',
+      'https://a.example/d/e/f.html',
+    ])
   })
 })
 
@@ -106,10 +112,22 @@ describe('extract a selection', () => {
     )
   })
 
+  it('an unparsable <base href> falls back to the page URL', () => {
+    open('<p id="p">See <a href="page2.html">two</a></p>', '<base href="http://[bad/">')
+    selectFrom($('#p'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('See [two](http://127.0.0.1:4178/page2.html)')
+  })
+
   it('inside a <pre>: a fenced block with its line breaks, indentation and language', () => {
     open('<p>Code:</p><pre><code class="language-py">def a():\n    return 1\n</code></pre>')
     selectFrom($('code'))
     expect(extract(document, URL_, 'selection').markdown).toBe('```py\ndef a():\n    return 1\n```')
+  })
+
+  it('inside a bare <pre>: a fenced block too', () => {
+    open('<p>Code:</p><pre id="pre">plain\n   pre\n\ttab</pre>')
+    selectFrom($('#pre'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('```\nplain\n   pre\n\ttab\n```')
   })
 
   it('two table rows stay a table', () => {
@@ -125,6 +143,27 @@ describe('extract a selection', () => {
     open('<ol><li>one</li><li id="two">two</li><li id="three">three</li></ol>')
     selectFrom($('#two'), $('#three'))
     expect(extract(document, URL_, 'selection').markdown).toMatch(/^1\. +two\n2\. +three$/)
+  })
+
+  it('inside one list item or quote, no markers', () => {
+    open('<ol><li>x<ol><li>y<ol><li id="deep">A sentence deep in a thread.</li></ol></li></ol></li></ol><blockquote><p id="q">Some words</p></blockquote>')
+    selectFrom($('#deep'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('A sentence deep in a thread.')
+    document.getSelection()!.removeAllRanges()
+    selectFrom($('#q'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('Some words')
+  })
+
+  it('two items of an inner list: only that list', () => {
+    open('<ol><li>x<ul><li id="a">alpha</li><li id="b">beta</li></ul></li></ol>')
+    selectFrom($('#a'), $('#b'))
+    expect(extract(document, URL_, 'selection').markdown).toMatch(/^- +alpha\n- +beta$/)
+  })
+
+  it('two paragraphs of a quote stay a quote', () => {
+    open('<blockquote><p id="a">one</p><p id="b">two</p></blockquote>')
+    selectFrom($('#a'), $('#b'))
+    expect(extract(document, URL_, 'selection').markdown).toBe('> one\n> \n> two')
   })
 
   it('an image alone is something to clip', () => {

@@ -16,10 +16,13 @@ async function copy(text: string): Promise<boolean> {
   } catch {
     // not focused or not allowed: try the older command, which clipboardWrite permits
   }
-  // The textarea takes the selection and the focus: give both back to the user afterwards.
+  // The textarea takes the selection and the focus: give both back to the user afterwards, a text field's own selection
+  // included, without scrolling.
   const selection = document.getSelection()
   const ranges = Array.from({ length: selection?.rangeCount ?? 0 }, (_, i) => selection!.getRangeAt(i).cloneRange())
   const focused = document.activeElement as HTMLElement | null
+  const field = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement ? focused : null
+  const [start, end, direction] = field ? [field.selectionStart, field.selectionEnd, field.selectionDirection] : []
   const area = document.createElement('textarea')
   try {
     area.value = text
@@ -32,9 +35,11 @@ async function copy(text: string): Promise<boolean> {
     return false
   } finally {
     area.remove()
-    focused?.focus?.()
+    // the ranges first: removeAllRanges() after focus() would take the selection out of the field
     selection?.removeAllRanges()
     for (const range of ranges) selection?.addRange(range)
+    focused?.focus?.({ preventScroll: true })
+    if (field && start != null && end != null) field.setSelectionRange(start, end, direction ?? undefined)
   }
 }
 
