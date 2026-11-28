@@ -41,6 +41,15 @@ describe('clip', () => {
     await expect(clip(d, settings, { kind: 'article' })).rejects.toThrow(TOO_LONG)
     expect(calls.opened).toEqual([])
   })
+  it('a line break or tab in the title is a space in the file name too', async () => {
+    const { d } = deps(true, page.markdown, 'a\nb\tc')
+    expect(await clip(d, settings, { kind: 'article' })).toContain('file=Clippings%2Fa%20b%20c&')
+  })
+  it('a lone surrogate in the folder becomes U+FFFD instead of crashing', async () => {
+    const { d } = deps(true)
+    const link = await clip(d, settings, { kind: 'article', folder: 'W\uD800' })
+    expect(link).toContain(`file=W${encodeURIComponent('\uFFFD')}%2FTide%20Pools&`)
+  })
   it('a lone surrogate in the title or body becomes U+FFFD instead of crashing', async () => {
     const { d, calls } = deps(true, 'a\uD800b', 'T\uDC00')
     const link = await clip(d, settings, { kind: 'article' })

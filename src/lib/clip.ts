@@ -1,6 +1,6 @@
 import { buildLink, clipFile } from './link'
 import type { Extracted } from './messages'
-import { buildNote, rfc3339, type ClipKind } from './note'
+import { buildNote, cleanTitle, rfc3339, type ClipKind } from './note'
 import type { Settings } from '../settings'
 
 export interface ClipDeps {
@@ -37,7 +37,7 @@ export async function clip(deps: ClipDeps, settings: Settings, request: ClipRequ
     published: page.published,
     clipped,
   })
-  const file = clipFile(request.folder ?? settings.folder, title)
+  const file = clipFile(wellFormed(request.folder ?? settings.folder), cleanTitle(title))
   const copied = await deps.copy(note)
   const link = buildLink({ file, clipped: rfc3339(clipped), note, clipboard: copied, silent: !settings.openApp, vault: settings.vault })
   await deps.open(link)
