@@ -13,6 +13,8 @@ export class ClipTooLongError extends Error {
 
 export interface LinkInput {
   file: string
+  /** The note's `clipped` value; lets StrataLM tell this clip from a stale one on the clipboard. */
+  clipped: string
   note: string
   clipboard: boolean
   silent: boolean
@@ -25,7 +27,7 @@ export function clipFile(folder: string, title: string, platform?: Platform): st
 }
 
 export function buildLink(input: LinkInput): string {
-  const head = `stratalm://new?file=${encodeURIComponent(input.file)}${input.clipboard ? '&clipboard' : ''}`
+  const head = `stratalm://new?file=${encodeURIComponent(input.file)}&clipped=${encodeURIComponent(input.clipped)}${input.clipboard ? '&clipboard' : ''}`
   const vault = input.vault.trim()
   const tail = `${input.silent ? '&silent=true' : ''}${vault ? `&vault=${encodeURIComponent(vault)}` : ''}`
   const whole = `${head}&content=${encodeURIComponent(input.note)}${tail}`

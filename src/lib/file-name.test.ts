@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { sanitizeFileName } from './file-name'
-import { buildLink } from './link'
 
 describe('sanitizeFileName (obsidian-clipper rule)', () => {
   it('drops link characters on every platform', () => {
@@ -23,10 +22,17 @@ describe('sanitizeFileName (obsidian-clipper rule)', () => {
     expect(sanitizeFileName(' [] ', 'other')).toBe('Untitled')
     expect(sanitizeFileName('...', 'windows')).toBe('Untitled')
   })
-  it('never splits a surrogate pair, so the link builder can encode the name', () => {
-    const name = sanitizeFileName('x'.repeat(244) + '😀tail', 'other')
-    expect(name).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/)
-    expect(() => buildLink({ file: name, note: 'N', clipboard: true, silent: false, vault: '' })).not.toThrow()
+  it('never splits a surrogate pair, so the name always encodes', () => {
+    const cases: Array<[string, string]> = [
+      ['x'.repeat(244) + '😀tail', 'x'.repeat(240)],
+      ['x'.repeat(237) + '😀tail', 'x'.repeat(237)],
+      ['x'.repeat(236) + '😀tail', 'x'.repeat(236) + '😀'],
+      ['😀'.repeat(100), '😀'.repeat(60)],
+    ]
+    for (const [input, name] of cases) {
+      expect(sanitizeFileName(input, 'other')).toBe(name)
+      expect(() => encodeURIComponent(name)).not.toThrow()
+    }
   })
   it('keeps a name within 240 UTF-8 bytes, cut on whole code points', () => {
     const name = sanitizeFileName('显'.repeat(300), 'other')

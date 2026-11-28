@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildLink, clipFile } from '../src/lib/link'
-import { buildNote, type NoteInput } from '../src/lib/note'
+import { buildNote, type NoteInput, rfc3339 } from '../src/lib/note'
 
 const read = (path: string): string => readFileSync(new URL(`../fixtures/${path}`, import.meta.url), 'utf8')
 
@@ -48,10 +48,10 @@ describe('the CLIP-FORMAT.md fixtures', () => {
     const long = buildNote({ ...article, markdown: `${article.markdown}\n${'Time-slicing shares a GPU. '.repeat(1200)}` })
     const links = read('links.txt').split('\n').filter((line) => line !== '' && !line.startsWith('#'))
     expect(links).toEqual([
-      buildLink({ file: file(article), note: long, clipboard: true, silent: false, vault: '' }),
-      buildLink({ file: file(selection), note: buildNote(selection), clipboard: false, silent: false, vault: '' }),
-      buildLink({ file: file(unicode), note: buildNote(unicode), clipboard: true, silent: true, vault: '' }),
-      buildLink({ file: file(article), note: buildNote(article), clipboard: true, silent: false, vault: 'My Vault' }),
+      buildLink({ file: file(article), clipped: rfc3339(article.clipped), note: long, clipboard: true, silent: false, vault: '' }),
+      buildLink({ file: file(selection), clipped: rfc3339(selection.clipped), note: buildNote(selection), clipboard: false, silent: false, vault: '' }),
+      buildLink({ file: file(unicode), clipped: rfc3339(unicode.clipped), note: buildNote(unicode), clipboard: true, silent: true, vault: '' }),
+      buildLink({ file: file(article), clipped: rfc3339(article.clipped), note: buildNote(article), clipboard: true, silent: false, vault: 'My Vault' }),
     ])
   })
 })

@@ -9,17 +9,19 @@ that StrataLM's tests read.
 A clip is handed over by opening one link, which the operating system passes to StrataLM (and starts it when it is closed):
 
 ```
-stratalm://new?file=<file>[&clipboard]&content=<content>[&silent=true][&vault=<vault>]
+stratalm://new?file=<file>&clipped=<clipped>[&clipboard]&content=<content>[&silent=true][&vault=<vault>]
 ```
 
-Parameters come in this order; every value is percent-encoded with JavaScript's `encodeURIComponent` (UTF-8).
+A clipper writes the parameters in this order; a reader takes them in any order and ignores parameters it does not know. Every
+value is percent-encoded with JavaScript's `encodeURIComponent` (UTF-8).
 
 | Parameter | Required | Meaning |
 | --- | --- | --- |
-| `file` | yes | The note's path in the vault, without `.md`, folders separated by `/` (encoded as `%2F`). The extension writes `<folder>/<title>` with each part cleaned by obsidian-clipper's `sanitizeFileName` (each part cut to at most 240 UTF-8 bytes on whole code points). |
+| `file` | yes | The note's path in the vault, without `.md`, folders separated by `/` (encoded as `%2F`). Any relative path §3 does not refuse is valid. This extension cleans the folder and each folder part as follows: it removes `#`, `\|`, `^`, `[` and `]`; it removes control characters and `<>:"/\?*` (on macOS only `/` and `:`); a leading `.` becomes `_`; on Windows, a reserved name (`CON`, `NUL`, `COM1`…) gets a leading `_` and trailing dots and spaces go; it trims white space, then cuts each part to at most 240 UTF-8 bytes on whole code points; an empty part becomes `Untitled`. |
+| `clipped` | yes | The note's `clipped` value, exactly as in its frontmatter. |
 | `clipboard` | no, no value | The note is on the system clipboard as plain text. |
 | `content` | yes | The whole note, or (only with `clipboard`) the fallback message below. |
-| `silent` | no | `true`: save without bringing StrataLM forward. |
+| `silent` | no | Only the value `true` counts: save without bringing StrataLM forward. Any other value is the same as leaving it out. |
 | `vault` | no | The folder name of the vault the clip is for; StrataLM refuses the clip when another vault is open. Absent: the open vault. |
 
 **The `content` rule.** With `clipboard`, `content` is the whole note when the whole link stays under 30,000 characters, else the
@@ -43,18 +45,25 @@ UTF-8 Markdown with YAML frontmatter. The keys, in this order:
 | `clip` | `article` (the page's main content) or `selection` (what the user selected) | always |
 | `clip-format` | the number `1` | always |
 
-Strings are written as YAML double-quoted scalars; a reader must accept any valid YAML for them. The frontmatter is followed by
-a blank line, `# <title>`, a blank line and the clip's Markdown; the note ends with one newline. Links and images in the Markdown
-are absolute URLs; images stay remote (`![alt](https://…)`).
+Strings are written as YAML double-quoted scalars; a reader must accept any valid YAML for them. `title` and `author` are one
+line: each run of white space, line breaks included, becomes one space. The frontmatter is followed by a blank line,
+`# <title>`, a blank line and the clip's Markdown, without leading blank lines or trailing white space; lines end with LF and the
+note ends with one newline. Links and images in the Markdown are absolute URLs; images stay remote (`![alt](https://…)`).
+`published` is an RFC 3339 date-time or a date alone (`2026-11-20`), kept as the page gives it, time zone included; a clipper
+leaves it out when the page's date is in any other form.
 
 ## 3. What StrataLM does with a clip
 
-- **Which text is the note:** with `clipboard`, the clipboard's text when it is a clip (frontmatter with `source: url` and one URL
-  in `refs`), else `content` when that is a clip, else `content` is shown as the error. Without `clipboard`, `content`.
-- **Checks:** `clip-format` must be the number 1 (a greater one is refused with *Update StrataLM to save this clip*); `title` a
-  string; `refs` one http(s) URL; `clip` `article` or `selection`. Unknown keys are kept.
+- **Which text is the note:** `content` when it is a clip (frontmatter with `source: url` and one URL in `refs`). Otherwise,
+  with `clipboard`, the clipboard's text when it is a clip whose `clipped` equals the link's `clipped`, so a stale clip left on
+  the clipboard is never saved. Otherwise nothing is saved and `content` is shown as the message.
+- **Checks:** `clip-format` of the chosen text must be the number 1 (a greater one is refused with *Update StrataLM to save
+  this clip*); `title` a string; `refs` one http(s) URL; `clip` `article` or `selection`. Unknown keys are kept.
 - **Saving:** `clip-format` is removed; the note gets the vault's `id` and `lang` as any import does and is written at
-  `<file>.md`, numbered ` (2)`, ` (3)`… on a clash, never over a file; folders are created; a path outside the vault is refused.
+  `<file>.md`, numbered ` (2)`, ` (3)`… on a clash, never over a file; folders are created.
+- **Refused paths:** nothing is written when `file` is absolute, contains a `..` segment, has a segment that starts with `.`
+  or equals `node_modules`, ends with `.tmp`, or starts with one of the vault's data folders `decks/`, `reviews/`, `marks/`,
+  `learning/`, `media/` or `threads/`.
 - **Duplicates:** an `article` clip whose URL is already the ref of a note is not written again; that note opens (silent: a
   message). A `selection` clip is always written.
 - **Afterwards:** the note joins learning as an import; its `http(s)` images are downloaded into the vault and their links
@@ -64,7 +73,8 @@ are absolute URLs; images stay remote (`![alt](https://…)`).
 
 ## 4. Versions
 
-A change that an older StrataLM would read wrongly raises `clip-format`. Version 1 is this document.
+A change that an older StrataLM would read wrongly raises `clip-format`; a change it handles as it is (a new frontmatter key,
+which it keeps, or a new optional link parameter, which it ignores) keeps the version. Version 1 is this document.
 
 ## 5. Fixtures
 

@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { buildLink, ClipTooLongError, clipFile, LINK_LIMIT, TOO_LONG } from './link'
 
-const input = { file: 'Clippings/T', note: 'N', clipboard: true, silent: false, vault: '' }
+const input = { file: 'Clippings/T', clipped: '2026-11-28T10:15:00Z', note: 'N', clipboard: true, silent: false, vault: '' }
+const head = 'stratalm://new?file=Clippings%2FT&clipped=2026-11-28T10%3A15%3A00Z'
 
 describe('buildLink', () => {
-  it('clipboard and a short note: content is the whole note', () => {
-    expect(buildLink(input)).toBe('stratalm://new?file=Clippings%2FT&clipboard&content=N')
+  it('clipboard and a short note: clipped follows file, content is the whole note', () => {
+    expect(buildLink(input)).toBe(`${head}&clipboard&content=N`)
   })
   it('no clipboard: &clipboard is left out', () => {
-    expect(buildLink({ ...input, clipboard: false })).toBe('stratalm://new?file=Clippings%2FT&content=N')
+    expect(buildLink({ ...input, clipboard: false })).toBe(`${head}&content=N`)
   })
   it('silent and vault come last, in that order, encoded', () => {
     expect(buildLink({ ...input, silent: true, vault: ' My Vault ' })).toBe(
-      'stratalm://new?file=Clippings%2FT&clipboard&content=N&silent=true&vault=My%20Vault',
+      `${head}&clipboard&content=N&silent=true&vault=My%20Vault`,
     )
   })
   it('the link must stay under 30,000 characters, else content is the message', () => {
@@ -20,7 +21,7 @@ describe('buildLink', () => {
     const fits = 'a'.repeat(LINK_LIMIT - 1 - empty)
     expect(buildLink({ ...input, note: fits })).toHaveLength(LINK_LIMIT - 1)
     expect(buildLink({ ...input, note: fits + 'a' })).toBe(
-      `stratalm://new?file=Clippings%2FT&clipboard&content=${encodeURIComponent(TOO_LONG)}`,
+      `${head}&clipboard&content=${encodeURIComponent(TOO_LONG)}`,
     )
   })
   it('without the clipboard a note too long for the link is refused', () => {

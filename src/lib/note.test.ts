@@ -1,3 +1,4 @@
+import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { buildNote, cleanTitle, normalizePublished, pageRef } from './note'
 
@@ -21,6 +22,17 @@ describe('buildNote', () => {
   it('an empty body ends after the title line', () => {
     expect(buildNote({ ...base, markdown: ' \n' }).endsWith('---\n\n# T\n')).toBe(true)
   })
+  it('keeps the first line of the body indented, dropping only leading blank lines and trailing white space', () => {
+    expect(buildNote({ ...base, markdown: '\n  \n    code()\n\ntext  \n\n' }).endsWith('# T\n\n    code()\n\ntext\n')).toBe(true)
+  })
+  it.each(['a "q": b', 'a\n---\n"b": c', '--- x', 'line\r\nbreak: #x'])('hostile title and author %j survive a YAML parse', (value) => {
+    const data = parse(buildNote({ ...base, title: value, author: value }).split('\n---\n')[0]!.slice(4))
+    const folded = value.replace(/\s+/g, ' ').trim()
+    expect(data.title).toBe(folded)
+    expect(data.author).toBe(folded)
+    expect(data.clip).toBe('article')
+    expect(data['clip-format']).toBe(1)
+  })
 })
 
 describe('helpers', () => {
@@ -28,9 +40,13 @@ describe('helpers', () => {
     expect(pageRef('https://a.example/p?x=1#sec')).toBe('https://a.example/p?x=1')
     expect(pageRef('https://a.example/p#')).toBe('https://a.example/p')
   })
-  it('normalizePublished keeps RFC 3339, converts other dates to UTC, drops the rest', () => {
+  it('normalizePublished keeps an RFC 3339 date-time or date as written and drops the rest', () => {
     expect(normalizePublished('2026-11-01T08:00:00+08:00')).toBe('2026-11-01T08:00:00+08:00')
-    expect(normalizePublished('2026-11-20')).toBe('2026-11-20T00:00:00Z')
+    expect(normalizePublished(' 2026-11-20T09:00:00.5Z ')).toBe('2026-11-20T09:00:00.5Z')
+    expect(normalizePublished('2026-11-20')).toBe('2026-11-20')
+    expect(normalizePublished('2026-13-45')).toBeUndefined()
+    expect(normalizePublished('Chapter 3')).toBeUndefined()
+    expect(normalizePublished('November 20, 2026')).toBeUndefined()
     expect(normalizePublished('yesterday')).toBeUndefined()
     expect(normalizePublished(undefined)).toBeUndefined()
   })
