@@ -22,6 +22,7 @@ const wellFormed = (text: string): string => text.replace(/\p{Cs}/gu, '\uFFFD')
 // obsidian-clipper's saveToObsidian + tryClipboardWrite (src/utils/obsidian-note-creator.ts), adapted.
 export async function clip(deps: ClipDeps, settings: Settings, request: ClipRequest): Promise<string> {
   const page = await deps.extract(request.kind)
+  if (page.url.startsWith('file:')) throw new Error('StrataLM cannot clip local files')
   const title = wellFormed(request.title?.trim() || page.title)
   const clipped = deps.now()
   const note = buildNote({

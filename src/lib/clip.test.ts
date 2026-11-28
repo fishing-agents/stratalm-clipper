@@ -47,4 +47,11 @@ describe('clip', () => {
     expect(calls.copied[0]).toContain('# T\uFFFD\n\na\uFFFDb\n')
     expect(link).toContain(`file=Clippings%2FT${encodeURIComponent('\uFFFD')}&`)
   })
+  it('a local file is refused with a message, nothing copied or opened', async () => {
+    const { d, calls } = deps(true)
+    d.extract = async () => ({ ...page, url: 'file:///home/a/notes.html' })
+    await expect(clip(d, settings, { kind: 'article' })).rejects.toThrow('StrataLM cannot clip local files')
+    expect(calls.copied).toEqual([])
+    expect(calls.opened).toEqual([])
+  })
 })
