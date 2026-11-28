@@ -56,9 +56,12 @@ leaves it out when the page's date is in any other form.
 
 - **Which text is the note:** `content` when it is a clip (frontmatter with `source: url` and one URL in `refs`). Otherwise,
   with `clipboard`, the clipboard's text when it is a clip whose `clipped` equals the link's `clipped`, so a stale clip left on
-  the clipboard is never saved. Otherwise nothing is saved and `content` is shown as the message.
+  the clipboard is never saved. Otherwise nothing is saved: a `content` that is the fallback message (§1) is shown as the
+  message, any other `content` shows *StrataLM cannot open this link* (never the page's words).
 - **Checks:** `clip-format` of the chosen text must be the number 1 (a greater one is refused with *Update StrataLM to save
-  this clip*); `title` a string; `refs` one http(s) URL; `clip` `article` or `selection`.
+  this clip*); `title` a string; `source` `url`; `refs` one http(s) URL; `clipped` a string; `clip` `article` or
+  `selection`; every value flat (a string, number, boolean, null or a list of them), else the clip is refused with *<key> is
+  not a flat property*.
 - **Saving:** `clip-format` is removed, and so is every frontmatter key StrataLM knows (the clip keys above excepted) and
   every key that is a whole number, so a clip cannot set them: a kept key is one StrataLM does not know and is not a whole
   number. The note gets the vault's `id` and `lang` as any import does and is written at `<file>.md`, numbered ` (2)`,
@@ -87,8 +90,9 @@ leaves it out when the page's date is in any other form.
 
 ## 4. Versions
 
-A change that an older StrataLM would read wrongly raises `clip-format`; a change it handles as it is (a new frontmatter key,
-which it keeps, or a new optional link parameter, which it ignores) keeps the version. Version 1 is this document.
+A change that an older StrataLM would read wrongly raises `clip-format`; a change it handles as it is (a new flat frontmatter
+key, which it keeps unless §3 drops it, or a new optional link parameter, which it ignores) keeps the version. Version 1 is
+this document.
 
 ## 5. Fixtures
 
