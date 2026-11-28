@@ -5,9 +5,14 @@ const openApp = document.getElementById('open-app') as HTMLInputElement
 const vault = document.getElementById('vault') as HTMLInputElement
 const status = document.getElementById('status') as HTMLParagraphElement
 
+let clearStatus = 0
+
 async function save(): Promise<void> {
-  await saveSettings({ folder: folder.value.trim() || DEFAULT_SETTINGS.folder, openApp: openApp.checked, vault: vault.value.trim() })
+  folder.value = folder.value.trim() || DEFAULT_SETTINGS.folder
+  await saveSettings({ folder: folder.value, openApp: openApp.checked, vault: vault.value.trim() })
   status.textContent = 'Saved'
+  clearTimeout(clearStatus)
+  clearStatus = window.setTimeout(() => (status.textContent = ''), 2000)
 }
 
 void loadSettings().then((settings) => {
